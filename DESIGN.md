@@ -64,7 +64,7 @@
 └───────────────────────────────────────────────────────────┘
                           │
 ┌─────────────── 開発・運用面 ─────────────────────────────┐
-│  GitHub Actions（CI/CD） ／ Terraform（IaC）               │
+│  GitHub Actions（CI/CD） ／ Pulumi（IaC）                   │
 │  cms-base モノレポ: apps/<site>/{cms,web} × packages/*      │
 └───────────────────────────────────────────────────────────┘
 ```
@@ -78,7 +78,7 @@
 
 ### 3.1 実行ホスト: Fly.io（確定）
 
-- **Fly.io（Tokyo リージョン）**。理由: マネージド（OS/パッチ不要）、`fly.toml` で宣言的、Terraform の Fly provider で IaC 化、Docker ビルド前提で **sharp が確実に動く**、零コストでも auto-heal／スケールアウト（マシン増設）の出口がある。
+- **Fly.io（Tokyo リージョン）**。理由: マネージド（OS/パッチ不要）、`fly.toml` で宣言的、Pulumi の Fly provider で IaC 化、Docker ビルド前提で **sharp が確実に動く**、零コストでも auto-heal／スケールアウト（マシン増設）の出口がある。
 - 1案件＝1 Fly app。メモリ・リージョンは環境変数でパラメータ化。
 - 単一リージョンで十分（国内クライアント想定）。可用性を上げるなら `fly scale count 2` + 共有レートリミットストアへ。
 
@@ -163,7 +163,7 @@ TanStack CMS は `auth.getUser({ request })` で IdP を持ち込む。admin（�
 ### 4.6 シークレット管理
 
 - `cms.config.ts` は client/server 両バンドルに含まれるため**秘密は module レベルで読まず関数内で lazy に**。
-- 秘密は環境変数で注入。Terraform の sensitive 出力 or 外部ストア（Doppler/sops）から。`.env` はコミットしない。
+- 秘密は環境変数で注入。pulumi `config --secret` 出力 or 外部ストア（Doppler/sops）から。`.env` はコミットしない。
 
 ### 4.7 WAF / DDoS
 
@@ -250,9 +250,9 @@ TanStack CMS(公開/更新/削除) → 署名付き webhook → Astro /api/reval
 | DB | Neon PITR | 数分 | ブランチ/時点復元 |
 | DB（追加） | `tanstack-cms backup` → R2 cron | 日次 | `import` |
 | メディア | R2 | — | 自動 |
-| サーバー | Fly は再デプロイ可 + Terraform 再適用 | — | `fly deploy` |
+| サーバー | Fly は再デプロイ可 + Pulumi 再適用 | — | `fly deploy` |
 
-- cattle not pets: Fly アプリはステートレス（Postgres=R2 外部）で再構築復旧。DR 手順は Terraform + playbook。
+- cattle not pets: Fly アプリはステートレス（Postgres=R2 外部）で再構築復旧。DR 手順は Pulumi + playbook。
 
 ### 7.2 マイグレーション
 
@@ -302,7 +302,7 @@ cms-base/
 
 ### 8.3 シークレット注入
 
-- Terraform `sensitive` 出力 or Doppler/sops → デプロイ先環境変数へ（`DATABASE_URL`/`DIRECT_DATABASE_URL`/`S3_*`/IdP）。
+- Pulumi `config --secret` 出力 or Doppler/sops → デプロイ先環境変数へ（`DATABASE_URL`/`DIRECT_DATABASE_URL`/`S3_*`/IdP）。
 
 ### 8.4 CI/CD（GitHub Actions）
 
@@ -315,7 +315,7 @@ cms-base/
 
 ```bash
 pnpm scaffold ./apps/next-client      # テンプレ生成
-terraform workspace new next-client    # Fly/Neon/R2/DNS/WAF 一括生成
+pulumi stack init next-client         # Fly/Neon/R2/DNS/WAF 一括生成
 # シークレット注入 → CI で自動デプロイ → /health 確認
 ```
 
@@ -358,5 +358,5 @@ terraform workspace new next-client    # Fly/Neon/R2/DNS/WAF 一括生成
 
 - **Phase 0**: ローカル PoC（PGlite で blog を動かし、スキーマ・ブロック・権限を検証）
 - **Phase 1**: 単一サイト本番化（Fly + Neon + R2 + sharp、監視・バックアップまで）
-- **Phase 2**: モノレポ化＋共通 `cms-schema` 抽出＋Terraform テンプレ化
+- **Phase 2**: モノレポ化＋共通 `cms-schema` 抽出＋Pulumi テンプレ化
 - **Phase 3**: 2〜3 案件で横展開（CI/CD matrix・新案件プレイブック・SLO 運用の型）

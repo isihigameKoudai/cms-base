@@ -29,7 +29,7 @@
 ## 1. 目的・ゴール・非ゴール
 
 ### ゴール
-1. **microCMS を自前ホスティング CMS で置き換える**（SaaS 依存をやめ、運用・データを自前で握る）。
+1. **新規に自前ホスティングの汎用 CMS 基盤を作る**（SaaS 非依存で、運用・データを自前で握る）。
 2. **堅牢**: 単一障害点を把握し、バックアップ・復旧・監視が自動化されている。
 3. **安全**: 非エンジニア編集者に安心して渡せる権限・レビュー・監査。admin が公開面から漏れない。
 4. **汎用**: ブログ・コーポレート・一覧系・リッチコンテンツを共通スキーマ基盤で賄う。
@@ -173,6 +173,8 @@ TanStack CMS は `auth.getUser({ request })` で IdP を持ち込む。admin（�
 ---
 
 ## 5. データモデル（汎用スキーマ）
+
+> 初版の具体的なスコープ（コレクション・フィールド・ブロック・範囲外・versioning）は **`docs/common-schema-v1.md`** に定義。以下は設計方針のみ。
 
 ### 5.1 コアコレクション
 
@@ -332,7 +334,6 @@ pulumi stack init next-client         # Fly/Neon/R2/DNS/WAF 一括生成
 | SSE in-process | 複数インスタンスで縮退 | webhook 化寄せ（既定） |
 | Astro Workers 化（Pages 廃止） | 過去ナレッジの陳腐化 | Workers 一本で設計、route caching 前提 |
 | 非エンジニアの操作事故 | 誤公開・誤削除 | レビューキュー・リビジョン・権限分離・監査ログ |
-| microCMS からの移行 | コンテンツ・リッチテキスト変換 | 公式マイグレーションスキルは microCMS 対象外→自前で変換レイヤー（★要計画） |
 
 ---
 
@@ -349,8 +350,8 @@ pulumi stack init next-client         # Fly/Neon/R2/DNS/WAF 一括生成
 
 ## 11. 未確定事項（次に詰める）
 
-1. **microCMS からのコンテンツ移行**（スキーマ対応表 + リッチテキスト変換レイヤー）
-2. **共通スキーマ `packages/cms-schema` の初版 scope**（まずどのコレクションを共通化するか）
+- 共通スキーマ初版 scope は **`docs/common-schema-v1.md` に具体化済み**（§5 参照）。
+- 残る軽微な確認事項は Phase 0（ローカル PoC）で潰す: `array`/`group` の正確な API、`navigation` の構造化、`slug` の `unique`/`index` の挙動、`seoField()` の実フィールド構成。
 
 ---
 

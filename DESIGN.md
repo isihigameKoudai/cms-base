@@ -22,7 +22,7 @@
 | 画像変換 | sharp（有効化） | microCMS 相当の WebP/AVIF 自動配信 |
 | リポジトリ | `cms-base` モノレポ（cms + web 同居）・**GitHub / public** | 共通スキーマ共有・案件独立デプロイ・資産公開 |
 | 公開サイト | **Astro 7 + Cloudflare Workers（Static Assets）／純 SSG から開始** | 静的 first・ミニマル。部分更新(route caching)は後付け拡張として記録 |
-| IaC | **Pulumi（TS）** | TS で書ける・型安全。Cloudflare 公式/Neon・Fly は community（pin） |
+| IaC | **Pulumi（TS）** | CF/Neon を管理。Fly は fly.toml+flyctl（community 回避） |
 
 ---
 
@@ -302,9 +302,9 @@ cms-base/
 
 > 詳細（provider の切り分け・wiring・secrets）は **docs/iac-pulumi.md** を参照。
 
-- Pulumi（TS）で管理する対象: **Cloudflare（R2・ゾーン・DNS・WAF・Access・Workers）／ Neon（DB・ブランチ・接続）／ Fly（アプリ）**。
+- Pulumi（TS）で管理する対象: **Cloudflare（R2・ゾーン・DNS・WAF・Access・Workers）／ Neon（DB・ブランチ・接続）**。**Fly は Pulumi に入れず `fly.toml`（コミット）+ `flyctl deploy` で宣言管理**（community provider の不安定さ回避）。
 - stack を案件・環境（`<site>-prd` / `<site>-stg`）で分離。シークレットは `pulumi config --secret` / 外部 store。
-- **provider の注意**: Cloudflare は公式（`@pulumi/cloudflare`）で安定。**Neon は community（`kislerdm/neon`、Neon 公式へ移行中）、Fly は community** のためバージョンを pin して使う。Fly は `fly.toml`（コミット）+ `flyctl deploy` でも宣言管理できるので、provider が不安定なら flyctl 併用で逃げる。
+- **provider の注意**: Cloudflare は公式（`@pulumi/cloudflare`）で安定。**Neon は community（`kislerdm/neon`、Neon 公式へ移行中）** のためバージョンを pin して使う。Fly は community provider のため不採用（fly.toml + flyctl で十分）。
 - （比較: Terraform は HCL のDSL・エコシステム最大。Pulumi は TS の実言語でループ・関数・型・単体テストが書ける。TS 人には Pulumi が馴染む。ADR-0005 参照。）
 
 ### 8.3 シークレット注入
@@ -349,7 +349,7 @@ pulumi stack init next-client         # Fly/Neon/R2/DNS/WAF 一括生成
 - [ADR-0002] 1案件＝1デプロイ（マルチテナントは採らない）
 - [ADR-0003] 実行は Node（Workers は sharp/SSE で不採択）→ **Fly.io**
 - [ADR-0004] 配信は疎結合ヘッドレス（`public:false` で admin+API のみ）
-- [ADR-0005] IaC は **Pulumi（TS）**（TS の実言語・型・テスト優位を採る。Cloudflare 公式/Neon・Fly は community で pin）
+- [ADR-0005] IaC は **Pulumi（TS）**（CF+Neon を管理。Fly は fly.toml+flyctl で Pulumi に入れない＝community 回避）
 - [ADR-0006] 公開サイトは **Astro + Cloudflare Workers（Static Assets）**（Pages は Astro 側で廃止。純 SSG から開始、route caching は後付け）
 
 ---

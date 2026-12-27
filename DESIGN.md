@@ -282,21 +282,23 @@ TanStack CMS(公開/更新/削除) → 署名付き webhook → Astro /api/reval
 
 ```
 cms-base/
+├─ AGENTS.md             # AI/開発者向け運用ガイド（境界・レシピ）
 ├─ apps/
 │  └─ <site-a>/
 │     ├─ cms/            # TanStack Start（admin+API）→ Fly.io
-│     └─ web/            # 公開サイト（Astro）→ Cloudflare Workers
+│     └─ web/            # 公開サイト（Astro）→ Workers
 ├─ packages/
-│  ├─ cms-schema/        # 共通コレクション・ブロック・renderers（semver）
-│  ├─ cms-ops/           # 独自 operation / 認可述語
-│  ├─ ui/                # 共通コンポーネント
+│  ├─ cms-schema/        # TanStack の collection/block 定義（semver）
+│  ├─ cms-contract/      # 中立契約（port + DTO 型）★ロックイン回避の中核
 │  └─ config/            # ESLint/TS/Prettier
 ├─ infra/                # Pulumi（案件別 stack）
+├─ docs/                 # 設計ドキュメント一式
 └─ scripts/              # scaffold / deploy / backup
 ```
 
 - 共通スキーマは `packages/cms-schema` を semver 共有。各案件はピン留めしてアップグレード PR で追随。
 - **cms と web を同じリポに同居**し、共通スキーマの型を両者が参照（契約が 1 箇所）。
+- apps 内部の詳細（Web の features/shared、CMS の ports&adapters によるロックイン回避、AI ネイティブの境界強制）は **docs/structure.md** と **AGENTS.md** を参照。
 
 ### 8.2 IaC = Pulumi（確定）
 

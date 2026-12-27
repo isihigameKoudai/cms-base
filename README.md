@@ -25,6 +25,8 @@
 - [docs/cicd.md](docs/cicd.md) — CI/CD 設計
 - [docs/astro-delivery.md](docs/astro-delivery.md) — 公開サイト配信設計
 - [docs/handoff.md](docs/handoff.md) — 実装着手ガイド（bootstrap・認証実装・PoC 確認チェックリスト）
+- [docs/structure.md](docs/structure.md) — ディレクトリ構造（features/shared・ports&adapters・AI 境界）
+- [AGENTS.md](AGENTS.md) — AI/開発者向けリポジトリ運用ガイド
 - [architecture.html](architecture.html) — アーキテクチャ図
 
 ## リポジトリ構成（予定）

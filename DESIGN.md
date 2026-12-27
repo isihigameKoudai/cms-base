@@ -208,6 +208,8 @@ TanStack CMS は `auth.getUser({ request })` で IdP を持ち込む。admin（�
 
 ### 6.1 公開サイト = Astro（最小構成）
 
+> 配信の詳細（クライアント生成・loader・型共有・webhook 拡張点）は **docs/astro-delivery.md** を参照。
+
 - **Astro 7 + Cloudflare Workers**（`@astrojs/cloudflare`）。注意: Astro は **Cloudflare Pages サポートを廃止**し Workers に一本化（2026時点）。Pages 製品自体は残るが本設計では Workers を採用。
 - デフォルトは**完全静的（SSG）**。JS は React/Vue 島だけ必要な箇所に配信。
 - コンテンツは TanStack CMS API を読む。SSG は build 時に `@tanstack/cms-client`（`mode:'live'`）で取得し `getStaticPaths` を生成。または Astro のカスタム loader で CMS から取り込む。
@@ -298,6 +300,8 @@ cms-base/
 
 ### 8.2 IaC = Pulumi（確定）
 
+> 詳細（provider の切り分け・wiring・secrets）は **docs/iac-pulumi.md** を参照。
+
 - Pulumi（TS）で管理する対象: **Cloudflare（R2・ゾーン・DNS・WAF・Access・Workers）／ Neon（DB・ブランチ・接続）／ Fly（アプリ）**。
 - stack を案件・環境（`<site>-prd` / `<site>-stg`）で分離。シークレットは `pulumi config --secret` / 外部 store。
 - **provider の注意**: Cloudflare は公式（`@pulumi/cloudflare`）で安定。**Neon は community（`kislerdm/neon`、Neon 公式へ移行中）、Fly は community** のためバージョンを pin して使う。Fly は `fly.toml`（コミット）+ `flyctl deploy` でも宣言管理できるので、provider が不安定なら flyctl 併用で逃げる。
@@ -308,6 +312,8 @@ cms-base/
 - Pulumi `config --secret` 出力 or Doppler/sops → デプロイ先環境変数へ（`DATABASE_URL`/`DIRECT_DATABASE_URL`/`S3_*`/IdP）。
 
 ### 8.4 CI/CD（GitHub Actions）
+
+> 詳細（workflow 設計・secrets・rollback）は **docs/cicd.md** を参照。
 
 - **差分デプロイ**: Turborepo 変更検知で `apps/<site>` 単位の pipeline（matrix）。
 - CMS（Fly）: lint/type/test → `fly deploy` → migrate → `/health` 200 smoke → 失敗 rollback。

@@ -24,6 +24,7 @@
 - [docs/iac-pulumi.md](docs/iac-pulumi.md) — IaC 設計
 - [docs/cicd.md](docs/cicd.md) — CI/CD 設計
 - [docs/astro-delivery.md](docs/astro-delivery.md) — 公開サイト配信設計
+- [docs/handoff.md](docs/handoff.md) — 実装着手ガイド（bootstrap・認証実装・PoC 確認チェックリスト）
 - [architecture.html](architecture.html) — アーキテクチャ図
 
 ## リポジトリ構成（予定）

@@ -14,15 +14,15 @@
 | エンジン | TanStack CMS を採用 | スキーマasコード・管理画面自動生成・レビューキュー・MCP を既成で得る |
 | 運用モデル | 1案件＝1デプロイ（IaC テンプレ化） | 案件間の故障隔離・データ主権・請求の分離 |
 | 編集者 | 非エンジニアも日常編集 | 権限・レビューキュー・UI を本気で設計 |
+| 認証 | **Cloudflare Access（Zero Trust SSO）** | admin を前段遮断・無料50人・ログインUI不要・横展開 |
 | コンテンツ | 汎用（ブログ/コーポレート/一覧/リッチ） | 案件依存スキーマを増やさず共通基盤に寄せる |
 | 実行 | **Fly.io（Node 22.13+ / Docker）** | マネージド・fly.toml・Tokyo リージョン・sharp 可・IaC 親和 |
 | DB | Neon（Postgres, serverless） | ブランチ・自動 PITR・接続プールをマネージドで |
 | メディア | Cloudflare R2 + CDN | S3互換・egress 無料・CDN と同面で完結 |
 | 画像変換 | sharp（有効化） | microCMS 相当の WebP/AVIF 自動配信 |
-| リポジトリ | `cms-base` モノレポ（cms + web 同居） | 共通スキーマを共有しつつ案件は独立デプロイ |
+| リポジトリ | `cms-base` モノレポ（cms + web 同居）・**GitHub / public** | 共通スキーマ共有・案件独立デプロイ・資産公開 |
 | 公開サイト | **Astro 7 + Cloudflare Workers（Static Assets）／純 SSG から開始** | 静的 first・ミニマル。部分更新(route caching)は後付け拡張として記録 |
 | IaC | **Pulumi（TS）** | TS で書ける・型安全。Cloudflare 公式/Neon・Fly は community（pin） |
-| リポジトリ | `cms-base`（**GitHub / public**） | 設計・資産の公開・共有 |
 
 ---
 
@@ -121,12 +121,13 @@
 - R2 はメディア容量 10GB 超が最初の実課金ポイント（画像が多いほど早い）。
 - Workers Logs/Observability は 2026/12 から従量（取り込み・保存の無料枠を共有）。
 - **別請求（Cloudflare 外）**: Fly.io（CMS、実務数$/月）／ Neon（DB、無料枠超で従量）。こちらが実質先に動く。
+- **課金事故を防ぐ手段**: 最強策は「**クレジットカードを登録しない（Free のまま）**」— 上限超過は 429/停止で止まり請求されない。従量に進む時（Workers Paid $5 等）に初めてカード登録し、**Workers / Durable Objects の Spending Limit**（account-wide、閾値で新 invoke をブロック）を設定する。ただし **R2 等の他の従量製品には spending limit が無い**ため、free tier 内に留める or budget alert で検知する。spending limit も厳密な上限ではない（報告遅延で僅かに超過し得る）。
 
 ---
 
 ## 4. セキュリティ設計
 
-### 4.1 認証（編集者）★未確定
+### 4.1 認証（編集者）（確定: Cloudflare Access）
 
 TanStack CMS は `auth.getUser({ request })` で IdP を持ち込む。admin（管理画面）だけを守ればよく、公開 API は匿名 read で成立する。
 
@@ -134,12 +135,12 @@ TanStack CMS は `auth.getUser({ request })` で IdP を持ち込む。admin（�
 
 | 方式 | メリット | デメリット | コスト |
 |---|---|---|---|
-| **Cloudflare Access（推奨）** | 無料50人・ログインUIを作らない・adminが公開面から物理的に消える・per-clientでIdP差し替え可・Cloudflare前提で追加費ほぼ0 | `auth.getUser` で Access JWT（`Cf-Access-Jwt-Assertion`）を自前検証・ロールはアプリ側でマッピング | 無料（50人） |
+| **Cloudflare Access（採用）** | 無料50人・ログインUIを作らない・adminが公開面から物理的に消える・per-clientでIdP差し替え可・Cloudflare前提で追加費ほぼ0 | `auth.getUser` で Access JWT（`Cf-Access-Jwt-Assertion`）を自前検証・ロールはアプリ側でマッピング | 無料（50人） |
 | **Clerk** | 最小コードでフル機能（UI/SSO/MFA/セッション/org）・UX 最良 | 有料（MAU課金）・ベンダーロック | 無料枠→従量 |
 | **Kinde** | 無料枠が太い（約7,500 MAU 無期限）・SSO/MFA/org | エコ/SDK 成熟度は Clerk よりやや下 | 無料枠大 |
 | **Auth.js（自前）** | 完全無料・ベンダー非依存・データ完全自前 | セッション/CSRF/リフレッシュ/MFA/UI を全部保守・Start との adapter が非公式気味 | 無料（開発コスト） |
 
-**推奨**: Cloudflare Access。横展開（1クライアント＝1 Access アプリ）・非エンジニア・Cloudflare 前提の三拍子。唯一の手間は「Access JWT 検証」で、薄いヘルパーで共通化する。オンブランド UX を重視する場合は Clerk/Kinde。
+**決定**: Cloudflare Access。横展開（1クライアント＝1 Access アプリ）・非エンジニア・Cloudflare 前提の三拍子。唯一の手間は「Access JWT 検証」で、薄いヘルパーで共通化する。
 
 ### 4.2 認可・ロール
 
@@ -296,7 +297,7 @@ cms-base/
 ### 8.2 IaC = Pulumi（確定）
 
 - Pulumi（TS）で管理する対象: **Cloudflare（R2・ゾーン・DNS・WAF・Access・Workers）／ Neon（DB・ブランチ・接続）／ Fly（アプリ）**。
-- stack を案件・環境（`<site>-prod` / `<site>-staging`）で分離。シークレットは `pulumi config --secret` / 外部 store。
+- stack を案件・環境（`<site>-prd` / `<site>-stg`）で分離。シークレットは `pulumi config --secret` / 外部 store。
 - **provider の注意**: Cloudflare は公式（`@pulumi/cloudflare`）で安定。**Neon は community（`kislerdm/neon`、Neon 公式へ移行中）、Fly は community** のためバージョンを pin して使う。Fly は `fly.toml`（コミット）+ `flyctl deploy` でも宣言管理できるので、provider が不安定なら flyctl 併用で逃げる。
 - （比較: Terraform は HCL のDSL・エコシステム最大。Pulumi は TS の実言語でループ・関数・型・単体テストが書ける。TS 人には Pulumi が馴染む。ADR-0005 参照。）
 
@@ -348,9 +349,8 @@ pulumi stack init next-client         # Fly/Neon/R2/DNS/WAF 一括生成
 
 ## 11. 未確定事項（次に詰める）
 
-1. **認証方式**（Cloudflare Access vs Clerk vs Kinde/Auth.js）… 権限/ワークフロー設計に直結（§4.1 具体化・比較表で選定）
-2. **microCMS からのコンテンツ移行**（スキーマ対応表 + リッチテキスト変換レイヤー）
-3. **共通スキーマ `packages/cms-schema` の初版 scope**（まずどのコレクションを共通化するか）
+1. **microCMS からのコンテンツ移行**（スキーマ対応表 + リッチテキスト変換レイヤー）
+2. **共通スキーマ `packages/cms-schema` の初版 scope**（まずどのコレクションを共通化するか）
 
 ---
 
